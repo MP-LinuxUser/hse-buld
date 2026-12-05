@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Отчёт о проверке · ВышBuild</title>
+  <style>
+    body { margin: 20px; background: white; color: black; font: 16px/1.5 Arial, sans-serif; }
+    main { max-width: 800px; }
+    .success { color: #176b28; }
+    .failure { color: #b02020; }
+    .result p { white-space: pre-wrap; overflow-wrap: anywhere; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { border: 1px solid #999; padding: 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    th { width: 30%; }
+    nav, footer { margin-top: 20px; }
+    nav a { display: block; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>ВышBuild: отчёт о проверке</h1>
+  </header>
+  <section aria-label="Результат проверки">
+    {{if .Error}}
+    <div class="result failure" role="alert">
+      <h2>Не удалось открыть отчёт</h2>
+      <p>{{.Error}}</p>
+    </div>
+    {{else}}
+    {{with .Report}}
+    <div class="result {{if .Result.Success}}success{{else}}failure{{end}}">
+      <h2>{{if .Result.Success}}Проверка пройдена{{else}}Проверка не пройдена{{end}}</h2>
+      <p>{{.Result.Details}}</p>
+    </div>
+    <table aria-label="Данные отчёта">
+      <tr><th scope="row">Студент</th><td>{{.StudentID}}</td></tr>
+      <tr><th scope="row">Задание</th><td>{{.AssignmentID}}</td></tr>
+      <tr><th scope="row">Время проверки</th><td>{{$.CreatedAt}}</td></tr>
+      <tr><th scope="row">Сдача</th><td>{{.SubmissionID}}</td></tr>
+      <tr><th scope="row">Файл</th><td>{{.ArtifactID}}</td></tr>
+      <tr><th scope="row">Отчёт</th><td>{{.ID}}</td></tr>
+    </table>
+    {{end}}
+    <nav aria-label="Данные отчёта">
+      <a href="{{.JSONPath}}">Отчёт в JSON</a>
+      <a href="{{.SubmissionPath}}">Состояние сдачи в JSON</a>
+    </nav>
+    {{end}}
+  </section>
+  <footer>Проверяем, что файл не пустой. Эта проверка не гарантирует, что проект компилируется.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,388 @@
+{
+  "info": {
+    "name": "ВышBuild — API Gateway",
+    "description": "Учебная демонстрация API. Запустите Docker Compose. В первом запросе выберите локальный файл; остальные запросы основного сценария используют сохранённые ID. Сценарии отказов выполняются вручную, отдельно. Store и Analysis внутри Docker напрямую с компьютера недоступны.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "student_id",
+      "value": "matvey",
+      "type": "string"
+    },
+    {
+      "key": "assignment_id",
+      "value": "hw-3",
+      "type": "string"
+    },
+    {
+      "key": "submission_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "report_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "artifact_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "failed_submission_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Основной сценарий",
+      "item": [
+        {
+          "name": "1. Сдать работу",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/submissions",
+            "description": "Выберите файл в Body → form-data → file. После успешной сдачи идентификаторы сохраняются в переменных коллекции.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "student_id",
+                  "value": "{{student_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "assignment_id",
+                  "value": "{{assignment_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Выберите локальный непустой файл, например go.mod."
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const report = pm.response.json();",
+                  "  pm.collectionVariables.set(\"submission_id\", report.submission_id);",
+                  "  pm.collectionVariables.set(\"report_id\", report.id);",
+                  "  pm.collectionVariables.set(\"artifact_id\", report.artifact_id);",
+                  "  pm.test(\"Проверка завершена\", function () { pm.expect(report.result.success).to.be.a(\"boolean\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Получить состояние сдачи",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/submissions/{{submission_id}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Сдача завершена\", function () { pm.expect(pm.response.json().status).to.eql(\"completed\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Получить отчёт",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/reports/{{report_id}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Отчёты по заданию",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/assignments/{{assignment_id}}/reports",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Сводка по заданию",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/assignments/{{assignment_id}}/summary",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Страница отчёта",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/reports/{{report_id}}/view",
+            "description": "HTML-страница. После сдачи работы откройте этот адрес в браузере для просмотра результата."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"HTML-страница\", function () { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ошибки запросов",
+      "item": [
+        {
+          "name": "Нет обязательных полей",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/submissions",
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "assignment_id",
+                  "value": "{{assignment_id}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Неверный ID сдачи",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/submissions/invalid-id",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Несуществующий отчёт",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/reports/ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Отказы сервисов — запускать вручную",
+      "item": [
+        {
+          "name": "Store выключен: сдать работу",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/submissions",
+            "description": "Вручную выполните docker compose stop store. Выберите файл и отправьте запрос. После проверки выполните docker compose start store. Не запускайте всю папку автоматически.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "student_id",
+                  "value": "{{student_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "assignment_id",
+                  "value": "{{assignment_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Выберите локальный непустой файл, например go.mod."
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 502\", function () { pm.response.to.have.status(502); });",
+                  "const id = pm.response.headers.get(\"X-Submission-ID\");",
+                  "if (id) { pm.collectionVariables.set(\"failed_submission_id\", id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analysis выключен: сдать работу",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/submissions",
+            "description": "Store должен работать. Выполните docker compose stop analysis, выберите файл и отправьте запрос. После проверки выполните docker compose start analysis.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "student_id",
+                  "value": "{{student_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "assignment_id",
+                  "value": "{{assignment_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Выберите локальный непустой файл, например go.mod."
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 502\", function () { pm.response.to.have.status(502); });",
+                  "const id = pm.response.headers.get(\"X-Submission-ID\");",
+                  "if (id) { pm.collectionVariables.set(\"failed_submission_id\", id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Состояние неудачной сдачи",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/submissions/{{failed_submission_id}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Техническая ошибка записана\", function () { pm.expect(pm.response.json().status).to.eql(\"failed\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

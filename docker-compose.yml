@@ -1,0 +1,38 @@
+services:
+  store:
+    build:
+      context: .
+      dockerfile: deploy/store.Dockerfile
+    volumes:
+      - store-data:/app/data
+
+  analysis:
+    build:
+      context: .
+      dockerfile: deploy/analysis.Dockerfile
+    environment:
+      STORE_URL: http://store:8081
+    volumes:
+      - analysis-reports:/app/reports
+    depends_on:
+      - store
+
+  gateway:
+    build:
+      context: .
+      dockerfile: deploy/gateway.Dockerfile
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      STORE_URL: http://store:8081
+      ANALYSIS_URL: http://analysis:8082
+    volumes:
+      - gateway-submissions:/app/submissions
+    depends_on:
+      - store
+      - analysis
+
+volumes:
+  store-data:
+  analysis-reports:
+  gateway-submissions:
